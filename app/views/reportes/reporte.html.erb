@@ -1,0 +1,86 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-0">Reporte Exógena <%= @periodo_fiscal.anio %></h1>
+    <span class="text-muted"><%= @empresa.razon_social %> · NIT <%= @empresa.nit %></span>
+  </div>
+  <div class="d-flex gap-2">
+    <%= link_to "Ver período fiscal", periodo_fiscal_path(@periodo_fiscal), class: "btn btn-outline-secondary btn-sm" %>
+  </div>
+</div>
+
+<% if @reporte.nil? %>
+  <div class="card mb-4">
+    <div class="card-body text-center py-5">
+      <h5 class="text-muted mb-3">No se ha generado ningún reporte aún</h5>
+      <p class="text-muted mb-4">
+        El sistema procesará los movimientos importados, aplicará el mapeo de
+        cuentas y generará el Excel con los 11 formatos DIAN listos para validar.
+      </p>
+      <div class="d-flex gap-3 justify-content-center flex-wrap">
+        <%= link_to "Validar datos primero",
+                    validar_periodo_fiscal_path(@periodo_fiscal),
+                    class: "btn btn-outline-warning btn-lg" %>
+        <%= button_to "Generar sin validar",
+                      generar_reporte_periodo_fiscal_path(@periodo_fiscal),
+                      method: :post,
+                      class: "btn btn-success btn-lg" %>
+      </div>
+    </div>
+  </div>
+
+<% elsif @reporte.listo? %>
+  <div class="alert alert-success d-flex align-items-center gap-3 mb-4">
+    <span class="fs-4">✓</span>
+    <div>
+      <strong>Reporte listo</strong>
+      — generado el <%= l(@reporte.generado_en, format: :long) rescue @reporte.generado_en&.strftime("%d/%m/%Y %H:%M") %>
+    </div>
+  </div>
+
+  <div class="d-flex gap-3 mb-4">
+    <%= link_to "⬇ Descargar Excel (.xlsx)",
+                descargar_reporte_periodo_fiscal_path(@periodo_fiscal),
+                class: "btn btn-primary btn-lg" %>
+
+    <%= button_to "↺ Regenerar",
+                  generar_reporte_periodo_fiscal_path(@periodo_fiscal),
+                  method: :post,
+                  class: "btn btn-outline-secondary",
+                  data: { confirm: "¿Regenerar el reporte? El archivo anterior se eliminará." } %>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <strong>Formatos incluidos</strong>
+    </div>
+    <div class="card-body">
+      <div class="row row-cols-2 row-cols-md-4 g-2">
+        <% %w[1001 1003 1005 1006 1007 1008 1009 1010 1011 1012 2276].each do |f| %>
+          <div class="col">
+            <span class="badge bg-secondary w-100 py-2 fs-6"><%= f %></span>
+          </div>
+        <% end %>
+      </div>
+      <p class="text-muted mt-3 mb-0 small">
+        El archivo contiene una hoja por formato. Solo se incluyen terceros con movimientos
+        mapeados. Formatos 1001 aplica umbral $149.397; 1008 y 1009 aplican $597.588.
+      </p>
+    </div>
+  </div>
+
+<% elsif @reporte.errores? %>
+  <div class="alert alert-danger mb-4">
+    <strong>Error al generar el reporte.</strong>
+    Revisa el mapeo de cuentas y vuelve a intentar.
+  </div>
+
+  <%= button_to "Reintentar generación",
+                generar_reporte_periodo_fiscal_path(@periodo_fiscal),
+                method: :post,
+                class: "btn btn-warning" %>
+
+<% else %>
+  <div class="alert alert-info">
+    El reporte se está generando&hellip; Recarga la página en unos segundos.
+  </div>
+<% end %>

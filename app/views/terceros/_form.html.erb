@@ -1,0 +1,140 @@
+<%# Requiere: @empresa, @departamentos, @paises, tercero persistido %>
+<%= form_with model: tercero, url: tercero_path(tercero) do |f| %>
+  <% if tercero.errors.any? %>
+    <div class="alert alert-danger">
+      <ul class="mb-0">
+        <% tercero.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%# NIT — solo lectura, viene del Siesa %>
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <label class="form-label text-muted">Número de identificación</label>
+      <input type="text" class="form-control bg-light" value="<%= tercero.numero_identificacion %>" disabled>
+      <div class="form-text">Importado del Siesa — no editable.</div>
+    </div>
+    <div class="col-md-1">
+      <%= f.label :dv, "DV", class: "form-label" %>
+      <%= f.text_field :dv, class: "form-control", maxlength: 1, placeholder: "7" %>
+    </div>
+  </div>
+
+  <%# === Toggle natural / jurídica con Stimulus === %>
+  <div data-controller="tercero-form"
+       data-tercero-form-tipos-juridica-value="<%= Tercero::TIPOS_JURIDICA.to_json %>">
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <%= f.label :tipo_documento, "Tipo de documento", class: "form-label" %>
+        <%= f.select :tipo_documento,
+              [["— Sin asignar —", ""]] + Tercero::TIPOS_DOCUMENTO.map { |t| [t, t] },
+              { selected: tercero.tipo_documento.to_s },
+              class: "form-select #{'is-invalid' if tercero.errors[:tipo_documento].any?}",
+              data: {
+                action: "change->tercero-form#toggle",
+                "tercero-form-target": "tipoDocumento"
+              } %>
+        <div class="invalid-feedback"><%= tercero.errors[:tipo_documento].first %></div>
+      </div>
+    </div>
+
+    <%# Campos persona jurídica %>
+    <div data-tercero-form-target="camposJuridica"
+         class="<%= 'd-none' unless tercero.persona_juridica? %>">
+      <div class="row g-3 mb-4">
+        <div class="col-md-8">
+          <%= f.label :razon_social, "Razón social", class: "form-label" %>
+          <%= f.text_field :razon_social,
+                class: "form-control #{'is-invalid' if tercero.errors[:razon_social].any?}",
+                placeholder: "Nombre o razón social" %>
+          <div class="invalid-feedback"><%= tercero.errors[:razon_social].first %></div>
+        </div>
+      </div>
+    </div>
+
+    <%# Campos persona natural %>
+    <div data-tercero-form-target="camposNatural"
+         class="<%= 'd-none' if tercero.persona_juridica? %>">
+      <div class="row g-3 mb-4">
+        <div class="col-md-3">
+          <%= f.label :primer_nombre, "Primer nombre", class: "form-label" %>
+          <%= f.text_field :primer_nombre, class: "form-control" %>
+        </div>
+        <div class="col-md-3">
+          <%= f.label :otros_nombres, "Otros nombres", class: "form-label" %>
+          <%= f.text_field :otros_nombres, class: "form-control" %>
+        </div>
+        <div class="col-md-3">
+          <%= f.label :primer_apellido, "Primer apellido", class: "form-label" %>
+          <%= f.text_field :primer_apellido, class: "form-control" %>
+        </div>
+        <div class="col-md-3">
+          <%= f.label :segundo_apellido, "Segundo apellido", class: "form-label" %>
+          <%= f.text_field :segundo_apellido, class: "form-control" %>
+        </div>
+      </div>
+    </div>
+
+  </div><%# /tercero-form %>
+
+  <hr class="my-4">
+
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <%= f.label :direccion, "Dirección", class: "form-label" %>
+      <%= f.text_field :direccion, class: "form-control", placeholder: "Calle 123 # 45-67" %>
+    </div>
+  </div>
+
+  <%# === Filtrado departamento → municipio con Stimulus === %>
+  <div data-controller="municipios">
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <%= f.label :codigo_departamento, "Departamento", class: "form-label" %>
+        <%= f.select :codigo_departamento,
+              @departamentos.map { |d| ["#{d.codigo} — #{d.nombre}", d.codigo] },
+              { prompt: "— Seleccione departamento —", selected: tercero.codigo_departamento },
+              class: "form-select",
+              data: {
+                action: "change->municipios#load",
+                "municipios-target": "departamento"
+              } %>
+      </div>
+
+      <div class="col-md-4">
+        <%= f.label :codigo_municipio, "Municipio", class: "form-label" %>
+        <%= f.select :codigo_municipio, [],
+              { prompt: "— Seleccione municipio —" },
+              class: "form-select",
+              data: {
+                "municipios-target": "municipio",
+                selected: tercero.codigo_municipio.to_s
+              } %>
+      </div>
+
+      <div class="col-md-4">
+        <%= f.label :pais_residencia, "País de residencia", class: "form-label" %>
+        <%= f.select :pais_residencia,
+              @paises.map { |p| ["#{p.codigo} — #{p.nombre}", p.codigo] },
+              { selected: tercero.pais_residencia.presence || "169" },
+              class: "form-select" %>
+      </div>
+    </div>
+  </div><%# /municipios %>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <%= f.label :email, "Email", class: "form-label" %>
+      <%= f.email_field :email, class: "form-control", placeholder: "tercero@ejemplo.com" %>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <%= f.submit "Guardar cambios", class: "btn btn-primary" %>
+    <%= link_to "Cancelar", empresa_terceros_path(@empresa), class: "btn btn-outline-secondary" %>
+  </div>
+<% end %>

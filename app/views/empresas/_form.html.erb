@@ -1,0 +1,71 @@
+<%= form_with model: empresa do |f| %>
+  <% if empresa.errors.any? %>
+    <div class="alert alert-danger">
+      <ul class="mb-0">
+        <% empresa.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-8">
+      <%= f.label :razon_social, "Razón Social *", class: "form-label" %>
+      <%= f.text_field :razon_social,
+            class: "form-control #{'is-invalid' if empresa.errors[:razon_social].any?}",
+            placeholder: "Nombre o razón social de la empresa" %>
+      <div class="invalid-feedback"><%= empresa.errors[:razon_social].first %></div>
+    </div>
+
+    <div class="col-md-3">
+      <%= f.label :nit, "NIT *", class: "form-label" %>
+      <%= f.text_field :nit,
+            class: "form-control #{'is-invalid' if empresa.errors[:nit].any?}",
+            placeholder: "Ej: 900123456" %>
+      <div class="invalid-feedback"><%= empresa.errors[:nit].first %></div>
+      <div class="form-text">Sin guión ni dígito de verificación</div>
+    </div>
+
+    <div class="col-md-1">
+      <%= f.label :dv, "DV", class: "form-label" %>
+      <%= f.text_field :dv, class: "form-control", maxlength: 1, placeholder: "7" %>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <%= f.label :tipo_informante, "Tipo de Informante *", class: "form-label" %>
+      <%= f.select :tipo_informante,
+            Empresa::TIPOS_INFORMANTE.map { |k, v| ["#{k} — #{v}", k] },
+            { prompt: "Seleccione el tipo..." },
+            class: "form-select #{'is-invalid' if empresa.errors[:tipo_informante].any?}" %>
+      <div class="invalid-feedback"><%= empresa.errors[:tipo_informante].first %></div>
+    </div>
+  </div>
+
+  <div class="mb-4">
+    <%= f.label :formatos_activos, "Formatos DIAN aplicables", class: "form-label d-block" %>
+    <%# Hidden field para enviar array vacío si no se marca ninguno %>
+    <%= hidden_field_tag "empresa[formatos_activos][]", "" %>
+    <div class="d-flex flex-wrap gap-3">
+      <% Empresa::FORMATOS_DISPONIBLES.each do |formato| %>
+        <div class="form-check">
+          <%= check_box_tag "empresa[formatos_activos][]", formato,
+                Array(empresa.formatos_activos).include?(formato),
+                id: "formato_#{formato}",
+                class: "form-check-input" %>
+          <%= label_tag "formato_#{formato}", formato, class: "form-check-label" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <%= f.submit empresa.persisted? ? "Guardar cambios" : "Registrar empresa",
+          class: "btn btn-primary" %>
+    <%= link_to "Cancelar",
+          empresa.persisted? ? empresa_path(empresa) : empresas_path,
+          class: "btn btn-outline-secondary" %>
+  </div>
+<% end %>

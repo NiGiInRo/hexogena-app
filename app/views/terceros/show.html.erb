@@ -1,0 +1,86 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-0"><%= @tercero.nombre_para_mostrar %></h1>
+    <span class="text-muted">
+      <% if @tercero.tipo_documento.present? %>
+        <span class="badge bg-secondary"><%= @tercero.tipo_documento %></span>
+      <% end %>
+      <code><%= @tercero.identificacion_completa %></code>
+    </span>
+  </div>
+  <div class="d-flex gap-2">
+    <% if @tercero.datos_incompletos_dian? %>
+      <span class="badge bg-warning text-dark"
+            title="Faltan: <%= @tercero.campos_faltantes_dian.join(', ') %>">
+        ⚠ Incompleto
+      </span>
+    <% end %>
+    <%= link_to "Editar", edit_tercero_path(@tercero), class: "btn btn-outline-secondary btn-sm" %>
+    <%= link_to "Volver", empresa_terceros_path(@empresa), class: "btn btn-outline-primary btn-sm" %>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-6">
+    <div class="card mb-4">
+      <div class="card-body">
+        <h5 class="card-title mb-3">Identificación</h5>
+        <dl class="row mb-0">
+          <dt class="col-sm-5">Tipo documento</dt>
+          <dd class="col-sm-7">
+            <%= @tercero.tipo_documento.presence || %(<span class="text-danger">Sin asignar</span>).html_safe %>
+          </dd>
+
+          <dt class="col-sm-5">Número</dt>
+          <dd class="col-sm-7"><code><%= @tercero.identificacion_completa %></code></dd>
+
+          <% if @tercero.persona_juridica? %>
+            <dt class="col-sm-5">Razón social</dt>
+            <dd class="col-sm-7"><%= @tercero.razon_social %></dd>
+          <% else %>
+            <dt class="col-sm-5">Primer nombre</dt>
+            <dd class="col-sm-7"><%= @tercero.primer_nombre.presence || "—" %></dd>
+
+            <dt class="col-sm-5">Otros nombres</dt>
+            <dd class="col-sm-7"><%= @tercero.otros_nombres.presence || "—" %></dd>
+
+            <dt class="col-sm-5">Primer apellido</dt>
+            <dd class="col-sm-7"><%= @tercero.primer_apellido.presence || "—" %></dd>
+
+            <dt class="col-sm-5">Segundo apellido</dt>
+            <dd class="col-sm-7"><%= @tercero.segundo_apellido.presence || "—" %></dd>
+          <% end %>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card mb-4">
+      <div class="card-body">
+        <h5 class="card-title mb-3">Ubicación y contacto</h5>
+        <dl class="row mb-0">
+          <dt class="col-sm-5">Dirección</dt>
+          <dd class="col-sm-7">
+            <%= @tercero.direccion.presence || %(<span class="text-danger">Sin dirección</span>).html_safe %>
+          </dd>
+
+          <dt class="col-sm-5">Departamento</dt>
+          <dd class="col-sm-7"><%= @tercero.departamento&.nombre || "—" %></dd>
+
+          <dt class="col-sm-5">Municipio</dt>
+          <dd class="col-sm-7">
+            <%= @tercero.municipio&.nombre ||
+                  %(<span class="text-danger">Sin municipio</span>).html_safe %>
+          </dd>
+
+          <dt class="col-sm-5">País</dt>
+          <dd class="col-sm-7"><%= @tercero.pais&.nombre || @tercero.pais_residencia %></dd>
+
+          <dt class="col-sm-5">Email</dt>
+          <dd class="col-sm-7"><%= @tercero.email.presence || "—" %></dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>

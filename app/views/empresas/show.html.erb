@@ -1,0 +1,79 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-0"><%= @empresa.razon_social %></h1>
+    <span class="text-muted">NIT: <code><%= @empresa.nit_completo %></code></span>
+  </div>
+  <div class="d-flex gap-2">
+    <%= link_to "Terceros", empresa_terceros_path(@empresa), class: "btn btn-outline-info btn-sm" %>
+    <%= link_to "Editar", edit_empresa_path(@empresa), class: "btn btn-outline-secondary btn-sm" %>
+    <%= link_to "Volver", empresas_path, class: "btn btn-outline-primary btn-sm" %>
+  </div>
+</div>
+
+<div class="row mb-5">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title mb-3">Datos de la empresa</h5>
+        <dl class="row mb-0">
+          <dt class="col-sm-5">Tipo informante</dt>
+          <dd class="col-sm-7"><%= @empresa.tipo_informante_label %></dd>
+
+          <dt class="col-sm-5">Formatos DIAN</dt>
+          <dd class="col-sm-7">
+            <% if @empresa.formatos_activos.any? %>
+              <% @empresa.formatos_activos.each do |f| %>
+                <span class="badge bg-secondary me-1"><%= f %></span>
+              <% end %>
+            <% else %>
+              <span class="text-muted fst-italic">Sin formatos configurados</span>
+            <% end %>
+          </dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="h5 mb-0">Períodos Fiscales</h2>
+  <%= link_to "Nuevo período", new_empresa_periodo_fiscal_path(@empresa), class: "btn btn-sm btn-primary" %>
+</div>
+
+<% if @periodos_fiscales.empty? %>
+  <p class="text-muted">
+    Sin períodos fiscales.
+    <%= link_to "Crear el primero", new_empresa_periodo_fiscal_path(@empresa) %>.
+  </p>
+<% else %>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Año</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @periodos_fiscales.each do |periodo| %>
+          <tr>
+            <td><%= link_to periodo.anio, periodo_fiscal_path(periodo), class: "fw-bold text-decoration-none" %></td>
+            <td>
+              <% badge = { "borrador" => "secondary", "listo" => "warning text-dark", "enviado" => "success" }[periodo.estado] %>
+              <span class="badge bg-<%= badge %>"><%= periodo.estado.capitalize %></span>
+            </td>
+            <td class="text-end">
+              <%= link_to "Importar", importar_periodo_fiscal_path(periodo), class: "btn btn-sm btn-primary" %>
+              <%= link_to "Mapeo", mapeo_periodo_fiscal_path(periodo), class: "btn btn-sm btn-outline-success" %>
+              <%= link_to "Editar", edit_periodo_fiscal_path(periodo), class: "btn btn-sm btn-outline-secondary" %>
+              <%= button_to "Eliminar", periodo_fiscal_path(periodo), method: :delete,
+                    class: "btn btn-sm btn-outline-danger",
+                    form: { data: { turbo_confirm: "¿Eliminar el período #{periodo.anio}?" } } %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

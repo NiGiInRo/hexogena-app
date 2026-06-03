@@ -1,0 +1,106 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-0">Importar datos Siesa</h1>
+    <span class="text-muted"><%= @empresa.razon_social %> — Período <%= @periodo_fiscal.anio %></span>
+  </div>
+  <%= link_to "Volver al período", periodo_fiscal_path(@periodo_fiscal), class: "btn btn-outline-secondary btn-sm" %>
+</div>
+
+<div class="row g-4 mb-5">
+  <%# --- Sección 1: Base de terceros --- %>
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header bg-primary text-white">
+        <strong>1. Base de terceros</strong>
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-3">
+          Exporta desde Siesa: <em>Terceros → Listado de terceros</em>.
+          Archivo típico: <code>Terceros AAAA.xlsx</code>
+        </p>
+        <%= form_with url: importar_terceros_periodo_fiscal_path(@periodo_fiscal),
+                      multipart: true, local: true do |f| %>
+          <div class="mb-3">
+            <%= f.label :archivo, "Archivo Excel (.xlsx)", class: "form-label" %>
+            <%= f.file_field :archivo, accept: ".xlsx", class: "form-control" %>
+          </div>
+          <%= f.submit "Subir e importar terceros", class: "btn btn-primary" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <%# --- Sección 2: Movimientos --- %>
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header bg-success text-white">
+        <strong>2. Movimientos del año (Balance de Comprobación)</strong>
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-3">
+          Exporta desde Siesa: <em>Contabilidad → Balance de comprobación con terceros</em>.
+          Archivo típico: <code>BceCom Ene_DicAAAA Ter.xlsx</code>
+        </p>
+        <%= form_with url: importar_movimientos_periodo_fiscal_path(@periodo_fiscal),
+                      multipart: true, local: true do |f| %>
+          <div class="mb-3">
+            <%= f.label :archivo, "Archivo Excel (.xlsx)", class: "form-label" %>
+            <%= f.file_field :archivo, accept: ".xlsx", class: "form-control" %>
+          </div>
+          <%= f.submit "Subir e importar movimientos", class: "btn btn-success" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%# --- Historial de importaciones --- %>
+<h2 class="h5 mb-3">Historial de importaciones</h2>
+
+<% if @registros.empty? %>
+  <p class="text-muted">Aún no se han realizado importaciones para este período.</p>
+<% else %>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Fecha</th>
+          <th>Tipo</th>
+          <th>Archivo</th>
+          <th>Estado</th>
+          <th class="text-end">Total filas</th>
+          <th class="text-end">Procesadas</th>
+          <th>Errores</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @registros.each do |r| %>
+          <tr>
+            <td class="text-nowrap"><%= l(r.created_at, format: :short) %></td>
+            <td>
+              <% badge_color = r.tipo == "terceros" ? "primary" : "success" %>
+              <span class="badge bg-<%= badge_color %>"><%= r.tipo.capitalize %></span>
+            </td>
+            <td class="text-muted small"><%= r.nombre_archivo %></td>
+            <td>
+              <% estado_color = { "procesando" => "warning text-dark", "completado" => "success", "con_errores" => "danger" }[r.estado] %>
+              <span class="badge bg-<%= estado_color %>"><%= r.estado.tr("_", " ").capitalize %></span>
+            </td>
+            <td class="text-end"><%= r.total_filas %></td>
+            <td class="text-end"><%= r.filas_procesadas %></td>
+            <td>
+              <% if r.errores.present? %>
+                <details>
+                  <summary class="text-danger small">Ver errores</summary>
+                  <pre class="small mt-1 text-danger"><%= r.errores %></pre>
+                </details>
+              <% else %>
+                <span class="text-muted small">—</span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

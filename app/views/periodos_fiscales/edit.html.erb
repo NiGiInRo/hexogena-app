@@ -1,0 +1,6 @@
+<div class="mb-4">
+  <h1 class="h3">Editar período fiscal <%= @periodo_fiscal.anio %></h1>
+  <p class="text-muted"><%= @empresa.razon_social %></p>
+</div>
+
+<%= render "form", periodo_fiscal: @periodo_fiscal, empresa: @empresa %>

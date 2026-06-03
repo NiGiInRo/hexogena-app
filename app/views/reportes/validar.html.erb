@@ -1,0 +1,159 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-0">Validación previa — <%= @periodo_fiscal.anio %></h1>
+    <span class="text-muted"><%= @empresa.razon_social %> · NIT <%= @empresa.nit %></span>
+  </div>
+  <div class="d-flex gap-2">
+    <%= link_to "Ver período fiscal", periodo_fiscal_path(@periodo_fiscal), class: "btn btn-outline-secondary btn-sm" %>
+    <%= link_to "Directorio de terceros", empresa_terceros_path(@empresa), class: "btn btn-outline-primary btn-sm" %>
+  </div>
+</div>
+
+<%# Resumen ejecutivo %>
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card border-danger h-100">
+      <div class="card-body text-center">
+        <div class="display-5 text-danger fw-bold"><%= @resultados[:errores].count %></div>
+        <div class="text-danger fw-semibold">Error(es) bloqueante(s)</div>
+        <div class="text-muted small mt-1">La DIAN rechazará estos registros</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-warning h-100">
+      <div class="card-body text-center">
+        <div class="display-5 text-warning fw-bold"><%= @resultados[:advertencias].count %></div>
+        <div class="text-warning fw-semibold">Advertencia(s)</div>
+        <div class="text-muted small mt-1">Pueden afectar la calidad del reporte</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-info h-100">
+      <div class="card-body text-center">
+        <div class="display-5 text-info fw-bold"><%= @resultados[:informativos].count %></div>
+        <div class="text-info fw-semibold">Informativo(s)</div>
+        <div class="text-muted small mt-1">Solo para tu conocimiento</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%# Errores bloqueantes %>
+<% if @resultados[:errores].any? %>
+  <div class="card border-danger mb-4">
+    <div class="card-header bg-danger text-white">
+      <strong>Errores bloqueantes</strong>
+      <span class="badge bg-white text-danger ms-2"><%= @resultados[:errores].count %></span>
+    </div>
+    <div class="card-body p-0">
+      <table class="table table-sm mb-0">
+        <thead class="table-danger">
+          <tr>
+            <th style="width:160px">Categoría</th>
+            <th style="width:160px">NIT del tercero</th>
+            <th>Descripción del problema</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @resultados[:errores].each do |r| %>
+            <tr>
+              <td><span class="badge bg-danger"><%= etiqueta_categoria(r.categoria) %></span></td>
+              <td class="font-monospace"><%= r.tercero_nit || "—" %></td>
+              <td><%= r.descripcion %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% end %>
+
+<%# Advertencias %>
+<% if @resultados[:advertencias].any? %>
+  <div class="card border-warning mb-4">
+    <div class="card-header bg-warning text-dark">
+      <strong>Advertencias</strong>
+      <span class="badge bg-white text-warning ms-2"><%= @resultados[:advertencias].count %></span>
+    </div>
+    <div class="card-body p-0">
+      <table class="table table-sm mb-0">
+        <thead class="table-warning">
+          <tr>
+            <th style="width:160px">Categoría</th>
+            <th style="width:160px">NIT del tercero</th>
+            <th>Descripción</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @resultados[:advertencias].each do |r| %>
+            <tr>
+              <td><span class="badge bg-warning text-dark"><%= etiqueta_categoria(r.categoria) %></span></td>
+              <td class="font-monospace"><%= r.tercero_nit || "—" %></td>
+              <td><%= r.descripcion %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% end %>
+
+<%# Informativos %>
+<% if @resultados[:informativos].any? %>
+  <div class="card border-info mb-4">
+    <div class="card-header bg-info text-white">
+      <strong>Información</strong>
+      <span class="badge bg-white text-info ms-2"><%= @resultados[:informativos].count %></span>
+    </div>
+    <ul class="list-group list-group-flush">
+      <% @resultados[:informativos].each do |r| %>
+        <li class="list-group-item">
+          <span class="text-muted small me-2">ℹ</span><%= r.descripcion %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%# Sin problemas %>
+<% if @resultados.values.all?(&:empty?) %>
+  <div class="alert alert-success d-flex align-items-center gap-3 mb-4">
+    <span class="fs-3">✓</span>
+    <div>
+      <strong>Todo en orden.</strong>
+      No se encontraron errores ni advertencias en los datos de este período.
+    </div>
+  </div>
+<% end %>
+
+<%# Botones de acción %>
+<div class="d-flex gap-3 align-items-center mt-3">
+  <% if @tiene_errores_bloqueantes %>
+    <a class="btn btn-danger btn-lg" disabled aria-disabled="true">
+      Corregir antes de generar
+    </a>
+    <span class="text-muted small">
+      Hay <%= @resultados[:errores].count %> error(es) que la DIAN rechazará.
+      Edita los terceros afectados y vuelve a validar.
+    </span>
+  <% elsif @tiene_advertencias %>
+    <%= button_to "Generar de todas formas",
+                  generar_reporte_periodo_fiscal_path(@periodo_fiscal),
+                  method: :post,
+                  class: "btn btn-warning btn-lg",
+                  data: { confirm: "El reporte se generará con #{@resultados[:advertencias].count} advertencia(s) activa(s). ¿Continuar?" } %>
+    <span class="text-muted small">
+      Hay advertencias activas, pero el reporte puede generarse.
+    </span>
+  <% else %>
+    <%= button_to "Generar reporte",
+                  generar_reporte_periodo_fiscal_path(@periodo_fiscal),
+                  method: :post,
+                  class: "btn btn-success btn-lg" %>
+  <% end %>
+
+  <%= link_to "Volver al reporte", reporte_periodo_fiscal_path(@periodo_fiscal),
+              class: "btn btn-outline-secondary" %>
+</div>

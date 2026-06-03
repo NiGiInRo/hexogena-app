@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: exogena-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: exogena_development
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  rails:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: exogena-rails
+    environment:
+      DATABASE_URL: postgres://postgres:password@postgres:5432/exogena_development
+      DATABASE_URL_TEST: postgres://postgres:password@postgres:5432/exogena_test
+      RAILS_ENV: development
+      RAILS_LOG_TO_STDOUT: "true"
+    volumes:
+      - .:/app
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+    command: bash -c "bin/rails db:prepare && bin/rails server -b 0.0.0.0 -p 3000"
+
+volumes:
+  postgres_data:

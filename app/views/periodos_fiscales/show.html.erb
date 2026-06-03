@@ -1,0 +1,70 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-0">Período fiscal <%= @periodo_fiscal.anio %></h1>
+    <span class="text-muted"><%= @empresa.razon_social %></span>
+  </div>
+  <div class="d-flex gap-2">
+    <%= link_to "Importar datos Siesa", importar_periodo_fiscal_path(@periodo_fiscal), class: "btn btn-primary btn-sm" %>
+    <%= link_to "Mapeo de cuentas", mapeo_periodo_fiscal_path(@periodo_fiscal), class: "btn btn-outline-success btn-sm" %>
+    <%= link_to "Validar datos", validar_periodo_fiscal_path(@periodo_fiscal), class: "btn btn-outline-warning btn-sm" %>
+    <%= link_to "Reporte exógena", reporte_periodo_fiscal_path(@periodo_fiscal), class: "btn btn-success btn-sm" %>
+    <%= link_to "Editar", edit_periodo_fiscal_path(@periodo_fiscal), class: "btn btn-outline-secondary btn-sm" %>
+    <%= link_to "Volver a la empresa", empresa_path(@empresa), class: "btn btn-outline-primary btn-sm" %>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Año</dt>
+          <dd class="col-sm-8"><strong><%= @periodo_fiscal.anio %></strong></dd>
+
+          <dt class="col-sm-4">Estado</dt>
+          <dd class="col-sm-8">
+            <% badge = { "borrador" => "secondary", "listo" => "warning text-dark", "enviado" => "success" }[@periodo_fiscal.estado] %>
+            <span class="badge bg-<%= badge %>"><%= @periodo_fiscal.estado.capitalize %></span>
+          </dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <% reporte = @periodo_fiscal.reporte_exogena %>
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <strong>Reporte Exógena DIAN</strong>
+        <% if reporte&.listo? %>
+          <span class="badge bg-success">Listo</span>
+        <% elsif reporte&.errores? %>
+          <span class="badge bg-danger">Con errores</span>
+        <% elsif reporte&.estado == "generando" %>
+          <span class="badge bg-info">Generando…</span>
+        <% else %>
+          <span class="badge bg-secondary">Sin generar</span>
+        <% end %>
+      </div>
+      <div class="card-body">
+        <% if reporte&.listo? %>
+          <p class="text-muted small mb-3">
+            Generado el <%= reporte.generado_en&.strftime("%d/%m/%Y %H:%M") %>
+          </p>
+          <div class="d-flex gap-2">
+            <%= link_to "⬇ Descargar Excel",
+                        descargar_reporte_periodo_fiscal_path(@periodo_fiscal),
+                        class: "btn btn-primary btn-sm" %>
+            <%= link_to "Ver reporte", reporte_periodo_fiscal_path(@periodo_fiscal),
+                        class: "btn btn-outline-secondary btn-sm" %>
+          </div>
+        <% else %>
+          <p class="text-muted mb-3">Genera el Excel en formato DIAN con un clic.</p>
+          <%= link_to "Ir a generar reporte",
+                      reporte_periodo_fiscal_path(@periodo_fiscal),
+                      class: "btn btn-success btn-sm" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

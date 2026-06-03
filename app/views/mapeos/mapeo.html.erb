@@ -1,0 +1,140 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-0">Mapeo de cuentas → formatos DIAN</h1>
+    <span class="text-muted"><%= @empresa.razon_social %> — Período <%= @periodo_fiscal.anio %></span>
+  </div>
+  <%= link_to "Volver al período", periodo_fiscal_path(@periodo_fiscal), class: "btn btn-outline-secondary btn-sm" %>
+</div>
+
+<% if @auxiliares_con_info.empty? %>
+  <div class="alert alert-warning">
+    No hay movimientos importados para este período, o los movimientos son de una
+    importación anterior (sin cuenta auxiliar).
+    <%= link_to "Reimportar movimientos", importar_periodo_fiscal_path(@periodo_fiscal) %>
+    para ver las cuentas auxiliares.
+  </div>
+<% else %>
+  <p class="text-muted mb-1">
+    El mapeo se guarda por empresa y se reutiliza en todos los períodos.
+    Las cuentas sin formato asignado no se incluirán en el reporte.
+  </p>
+
+  <% sin_asignar = @auxiliares_con_info.count { |r| !@mapeos[r[:auxiliar]]&.asignado? } %>
+  <% if sin_asignar > 0 %>
+    <div class="alert alert-warning py-2 mb-3">
+      <strong><%= sin_asignar %> cuenta<%= sin_asignar > 1 ? "s" : "" %> sin asignar</strong>
+      — no se incluirán en el reporte exógena.
+    </div>
+  <% end %>
+
+  <%= form_with url: actualizar_mapeo_periodo_fiscal_path(@periodo_fiscal), method: :post, local: true do |f| %>
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Auxiliar</th>
+            <th>Descripción</th>
+            <th class="text-end">Movs.</th>
+            <th>Formato DIAN</th>
+            <th>Concepto</th>
+            <th>Columna</th>
+            <th>Campo</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @auxiliares_con_info.each do |info| %>
+            <% aux    = info[:auxiliar] %>
+            <% mapeo  = @mapeos[aux] %>
+            <tr data-controller="mapeo">
+              <td>
+                <code class="fw-bold"><%= aux %></code>
+                <br><small class="text-muted"><%= info[:cuenta] %></small>
+              </td>
+              <td class="small"><%= info[:desc_auxiliar] %></td>
+              <td class="text-end text-muted"><%= info[:conteo] %></td>
+
+              <%# Formato DIAN %>
+              <td>
+                <%= select_tag "mapeos[#{aux}][formato]",
+                      options_for_select(
+                        [["— sin asignar —", ""]] + MapeoConcepto::FORMATOS.map { |f| [f, f] },
+                        mapeo&.formato
+                      ),
+                      class: "form-select form-select-sm",
+                      data: { mapeo_target: "formato", action: "change->mapeo#formatoChanged" } %>
+              </td>
+
+              <%# Concepto DIAN (oculto para formatos sin concepto) %>
+              <td>
+                <% conceptos_actuales = MapeoConcepto::CONCEPTOS_POR_FORMATO[mapeo&.formato] || [] %>
+                <% ocultar_concepto   = MapeoConcepto::FORMATOS_SIN_CONCEPTO.include?(mapeo&.formato) ||
+                                        mapeo&.formato.blank? %>
+                <select name="mapeos[<%= aux %>][concepto_dian]"
+                        class="form-select form-select-sm"
+                        data-mapeo-target="concepto"
+                        data-selected="<%= mapeo&.concepto_dian %>"
+                        <%= "disabled" if ocultar_concepto %>
+                        style="<%= "display:none" if ocultar_concepto %>">
+                  <option value="">— concepto —</option>
+                  <% conceptos_actuales.each do |codigo, desc| %>
+                    <option value="<%= codigo %>"
+                            <%= "selected" if mapeo&.concepto_dian == codigo.to_s %>>
+                      <%= codigo %> — <%= desc %>
+                    </option>
+                  <% end %>
+                </select>
+                <% if ocultar_concepto && mapeo&.formato.present? %>
+                  <span class="text-muted small" data-mapeo-target="conceptoPlaceholder">sin concepto</span>
+                <% end %>
+              </td>
+
+              <%# Columna de valor (dinámica) %>
+              <td>
+                <% columnas_actuales = MapeoConcepto::COLUMNAS_POR_FORMATO[mapeo&.formato] || [] %>
+                <select name="mapeos[<%= aux %>][columna_valor]"
+                        class="form-select form-select-sm"
+                        data-mapeo-target="columna"
+                        data-selected="<%= mapeo&.columna_valor %>"
+                        <%= "disabled" if columnas_actuales.empty? && mapeo&.formato.blank? %>>
+                  <option value="">— columna —</option>
+                  <% columnas_actuales.each do |col| %>
+                    <option value="<%= col %>" <%= "selected" if mapeo&.columna_valor == col %>>
+                      <%= col.tr("_", " ") %>
+                    </option>
+                  <% end %>
+                </select>
+              </td>
+
+              <%# Campo del movimiento %>
+              <td>
+                <%= select_tag "mapeos[#{aux}][campo_movimiento]",
+                      options_for_select([
+                        ["— campo —", ""],
+                        ["Débitos",     "debitos"],
+                        ["Créditos",    "creditos"],
+                        ["Saldo final", "saldo_final"],
+                        ["Neto",        "neto"]
+                      ], mapeo&.campo_movimiento),
+                      class: "form-select form-select-sm" %>
+              </td>
+
+              <%# Estado %>
+              <td>
+                <% if mapeo&.asignado? %>
+                  <span class="badge bg-success">Asignado</span>
+                <% else %>
+                  <span class="badge bg-warning text-dark">Sin asignar</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-3">
+      <%= f.submit "Guardar mapeo", class: "btn btn-primary" %>
+    </div>
+  <% end %>
+<% end %>

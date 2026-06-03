@@ -1,0 +1,15 @@
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 mb-0">Editar tercero</h1>
+    <small class="text-muted">
+      <code><%= @tercero.identificacion_completa %></code> — <%= @empresa.razon_social %>
+    </small>
+  </div>
+  <% if @tercero.datos_incompletos_dian? %>
+    <span class="badge bg-warning text-dark fs-6">
+      ⚠ Faltan: <%= @tercero.campos_faltantes_dian.join(", ") %>
+    </span>
+  <% end %>
+</div>
+
+<%= render "form", tercero: @tercero, empresa: @empresa %>

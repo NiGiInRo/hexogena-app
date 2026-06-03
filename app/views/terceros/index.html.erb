@@ -1,0 +1,89 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-0">Terceros</h1>
+    <small class="text-muted"><%= @empresa.razon_social %></small>
+  </div>
+  <%= link_to "Volver a empresa", @empresa, class: "btn btn-outline-secondary btn-sm" %>
+</div>
+
+<%= form_with url: empresa_terceros_path(@empresa), method: :get, local: true, class: "mb-4" do |f| %>
+  <div class="input-group">
+    <%= f.text_field :q, value: params[:q],
+          placeholder: "Buscar por NIT, nombre o razón social...",
+          class: "form-control" %>
+    <%= f.submit "Buscar", class: "btn btn-outline-secondary" %>
+    <% if params[:q].present? %>
+      <%= link_to "Limpiar", empresa_terceros_path(@empresa), class: "btn btn-outline-danger" %>
+    <% end %>
+  </div>
+<% end %>
+
+<% incompletos = @terceros.count(&:datos_incompletos_dian?) %>
+<% if incompletos > 0 %>
+  <div class="alert alert-warning py-2 mb-3">
+    <strong><%= incompletos %> tercero(s)</strong> tienen datos incompletos para la DIAN
+    (sin dirección, municipio o tipo de documento).
+  </div>
+<% end %>
+
+<% if @terceros.empty? %>
+  <div class="text-center py-5 text-muted">
+    <% if params[:q].present? %>
+      <p class="fs-5">Sin resultados para "<%= params[:q] %>".</p>
+    <% else %>
+      <p class="fs-5">No hay terceros para esta empresa. Se cargarán al importar el Excel del Siesa.</p>
+    <% end %>
+  </div>
+<% else %>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Estado</th>
+          <th>Tipo</th>
+          <th>Identificación</th>
+          <th>Nombre / Razón social</th>
+          <th>Municipio</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @terceros.each do |tercero| %>
+          <tr class="<%= 'table-warning' if tercero.datos_incompletos_dian? %>">
+            <td>
+              <% if tercero.datos_incompletos_dian? %>
+                <span class="badge bg-warning text-dark"
+                      title="Faltan: <%= tercero.campos_faltantes_dian.join(', ') %>">
+                  ⚠ Incompleto
+                </span>
+              <% else %>
+                <span class="badge bg-success">✓ OK</span>
+              <% end %>
+            </td>
+            <td>
+              <% if tercero.tipo_documento.present? %>
+                <span class="badge bg-secondary"><%= tercero.tipo_documento %></span>
+              <% else %>
+                <span class="text-danger small">—</span>
+              <% end %>
+            </td>
+            <td><code><%= tercero.identificacion_completa %></code></td>
+            <td><%= tercero.nombre_para_mostrar %></td>
+            <td>
+              <% if tercero.municipio %>
+                <small><%= tercero.municipio.nombre %></small>
+              <% else %>
+                <span class="text-danger small">—</span>
+              <% end %>
+            </td>
+            <td class="text-end">
+              <%= link_to "Ver", tercero, class: "btn btn-sm btn-outline-primary" %>
+              <%= link_to "Editar", edit_tercero_path(tercero), class: "btn btn-sm btn-outline-secondary" %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <p class="text-muted small"><%= @terceros.size %> tercero(s) encontrado(s).</p>
+<% end %>

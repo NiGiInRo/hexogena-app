@@ -1,0 +1,37 @@
+<% url = periodo_fiscal.new_record? ? empresa_periodos_fiscales_path(empresa) : periodo_fiscal_path(periodo_fiscal) %>
+<%= form_with model: periodo_fiscal, url: url do |f| %>
+  <% if periodo_fiscal.errors.any? %>
+    <div class="alert alert-danger">
+      <ul class="mb-0">
+        <% periodo_fiscal.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <%= f.label :anio, "Año fiscal *", class: "form-label" %>
+      <%= f.number_field :anio,
+            class: "form-control #{'is-invalid' if periodo_fiscal.errors[:anio].any?}",
+            min: 2001, max: 2100,
+            placeholder: Time.current.year %>
+      <div class="invalid-feedback"><%= periodo_fiscal.errors[:anio].first %></div>
+    </div>
+
+    <div class="col-md-3">
+      <%= f.label :estado, "Estado", class: "form-label" %>
+      <%= f.select :estado,
+            PeriodoFiscal::ESTADOS.map { |e| [e.capitalize, e] },
+            {},
+            class: "form-select" %>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <%= f.submit periodo_fiscal.new_record? ? "Crear período" : "Guardar cambios",
+          class: "btn btn-primary" %>
+    <%= link_to "Cancelar", empresa_path(empresa), class: "btn btn-outline-secondary" %>
+  </div>
+<% end %>
