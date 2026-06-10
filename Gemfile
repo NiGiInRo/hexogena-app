@@ -47,7 +47,7 @@ end
 
 gem "devise"
 gem "roo", "~> 2.10"
-gem "caxlsx", "~> 3.4"
+gem "caxlsx", "~> 4.5"
 
 group :development do
   gem "web-console"
